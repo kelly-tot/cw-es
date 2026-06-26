@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Gira la Ruleta de los AMUMA</title>
+<style>
+  :root {
+    --navy: #0a2a5e;
+    --navy-dark: #061a3d;
+    --red: #c8202f;
+    --text: #1a2238;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-dark) 100%);
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 30px 20px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  header h1 {
+    font-size: 38px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+  }
+  header .accent {
+    width: 80px;
+    height: 5px;
+    background: var(--red);
+    border-radius: 3px;
+    margin: 12px auto 14px;
+  }
+  header p {
+    color: #c9d4ea;
+    font-size: 16px;
+  }
+
+  .stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 20px 0;
+  }
+
+  /* Pointer at top */
+  .pointer {
+    position: absolute;
+    top: -8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 22px solid transparent;
+    border-right: 22px solid transparent;
+    border-top: 40px solid var(--red);
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.4));
+    z-index: 5;
+  }
+  .pointer::after {
+    content: "";
+    position: absolute;
+    top: -44px;
+    left: -10px;
+    width: 20px;
+    height: 20px;
+    background: var(--red);
+    border-radius: 50%;
+    border: 3px solid #fff;
+  }
+
+  .wheel-wrap {
+    position: relative;
+    width: 520px;
+    max-width: 90vw;
+    aspect-ratio: 1 / 1;
+    border-radius: 50%;
+    padding: 14px;
+    background: linear-gradient(145deg, #ffffff 0%, #c9d4ea 100%);
+    box-shadow:
+      0 0 0 6px var(--navy),
+      0 0 0 10px #fff,
+      0 20px 40px rgba(0,0,0,0.4);
+  }
+
+  canvas {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    transition: transform 4.5s cubic-bezier(0.17, 0.67, 0.21, 0.99);
+    display: block;
+  }
+
+  /* Hub button */
+  .hub {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    background: var(--red);
+    color: #fff;
+    border: 6px solid #fff;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+    transition: transform 0.15s ease, background 0.2s;
+    z-index: 4;
+  }
+  .hub:hover:not(:disabled) { background: #a91a26; transform: translate(-50%, -50%) scale(1.05); }
+  .hub:active:not(:disabled) { transform: translate(-50%, -50%) scale(0.95); }
+  .hub:disabled { background: #888; cursor: not-allowed; }
+
+  /* Result panel */
+  .result {
+    margin-top: 30px;
+    background: #fff;
+    color: var(--text);
+    border-radius: 14px;
+    padding: 24px 30px;
+    width: 520px;
+    max-width: 90vw;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.4s, transform 0.4s;
+    border-top: 6px solid var(--red);
+  }
+  .result.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .result .tag {
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    color: var(--red);
+    font-weight: 700;
+  }
+  .result h2 {
+    color: var(--navy);
+    font-size: 28px;
+    margin: 4px 0 10px;
+  }
+  .result .quote {
+    font-style: italic;
+    color: var(--red);
+    border-left: 3px solid var(--red);
+    padding-left: 12px;
+    margin: 10px 0;
+    font-size: 15px;
+  }
+  .result .root {
+    background: #f4f6fa;
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 14px;
+    margin-top: 12px;
+  }
+  .result .root strong { color: var(--navy); }
+
+  .controls {
+    margin-top: 18px;
+    text-align: center;
+  }
+  .reset-btn {
+    background: transparent;
+    color: #c9d4ea;
+    border: 1.5px solid #c9d4ea;
+    padding: 8px 20px;
+    border-radius: 20px;
+    font-size: 13px;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: background 0.2s, color 0.2s;
+  }
+  .reset-btn:hover { background: #fff; color: var(--navy); }
+
+  footer {
+    margin-top: auto;
+    padding-top: 30px;
+    color: #c9d4ea;
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Gira la Ruleta de los AMUMA</h1>
+  <div class="accent"></div>
+  <p>Actividad: Punto de Conflicto en el Taller · Haz clic en GIRAR para asignar el escenario de tu grupo</p>
+</header>
+
+<div class="stage">
+  <div class="pointer"></div>
+  <div class="wheel-wrap">
+    <canvas id="wheel" width="600" height="600"></canvas>
+    <button class="hub" id="spinBtn">GIRAR</button>
+  </div>
+</div>
+
+<div class="result" id="result">
+  <div class="tag">TU ESCENARIO</div>
+  <h2 id="resultName">—</h2>
+  <p id="resultTopic"></p>
+  <p class="quote" id="resultQuote"></p>
+  <div class="root"><strong>Tensión de fondo:</strong> <span id="resultRoot"></span></div>
+</div>
+
+<div class="controls">
+  <button class="reset-btn" id="resetBtn" style="display:none;">GIRAR DE NUEVO</button>
+</div>
+
+<footer>PUNTO DE CONFLICTO EN EL TALLER · ACTIVIDAD DE 10 MINUTOS</footer>
+
+<script>
+  const scenarios = [
+    {
+      name: "Convenio de Basilea",
+      topic: "Movimiento transfronterizo de residuos peligrosos y electrónicos.",
+      quote: "Las normas sobre residuos electrónicos no son realistas — todos los enviamos de manera informal.",
+      root: "Carga laboral y normas informales de la industria.",
+      color: "#0a2a5e"
+    },
+    {
+      name: "Convenio de Estocolmo",
+      topic: "Eliminación de los Contaminantes Orgánicos Persistentes (COP).",
+      quote: "La eliminación de los COP es un problema de los países ricos — no nuestro.",
+      root: "Equidad, capacidad y limitaciones de recursos.",
+      color: "#c8202f"
+    },
+    {
+      name: "Convenio de Minamata",
+      topic: "Reducción del mercurio y eliminación segura.",
+      quote: "Puedes simplemente tirar los focos de mercurio a la basura — nadie se da cuenta.",
+      root: "Falta de concientización y de infraestructura para la eliminación.",
+      color: "#1a4a8c"
+    },
+    {
+      name: "Convenio de Rotterdam",
+      topic: "Consentimiento Fundamentado Previo (CFP) para productos químicos peligrosos y plaguicidas.",
+      quote: "Simplemente importamos el plaguicida — nadie tiene tiempo para todos esos trámites del CFP.",
+      root: "Carga burocrática vs. obligaciones del consentimiento informado.",
+      color: "#8b1620"
+    }
+  ];
+
+  const canvas = document.getElementById("wheel");
+  const ctx = canvas.getContext("2d");
+  const size = canvas.width;
+  const cx = size / 2;
+  const cy = size / 2;
+  const radius = size / 2 - 10;
+
+  const sliceAngle = (2 * Math.PI) / scenarios.length;
+
+  function drawWheel() {
+    ctx.clearRect(0, 0, size, size);
+
+    scenarios.forEach((s, i) => {
+      const start = i * sliceAngle - Math.PI / 2;
+      const end = start + sliceAngle;
+
+      // Slice fill
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, radius, start, end);
+      ctx.closePath();
+      ctx.fillStyle = s.color;
+      ctx.fill();
+
+      // Slice border
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      // Label
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(start + sliceAngle / 2);
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 22px 'Segoe UI', Arial, sans-serif";
+
+      const label = s.name;
+      const words = label.split(" ");
+      const lineHeight = 26;
+      const startX = radius - 30;
+      const startY = -((words.length - 1) * lineHeight) / 2 + 8;
+
+      words.forEach((w, j) => {
+        ctx.fillText(w, startX, startY + j * lineHeight);
+      });
+
+      ctx.restore();
+    });
+
+    // Outer ring
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, 2 * Math.PI);
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 6;
+    ctx.stroke();
+  }
+
+  drawWheel();
+
+  let currentRotation = 0;
+  let spinning = false;
+
+  const spinBtn = document.getElementById("spinBtn");
+  const resetBtn = document.getElementById("resetBtn");
+  const result = document.getElementById("result");
+  const resultName = document.getElementById("resultName");
+  const resultTopic = document.getElementById("resultTopic");
+  const resultQuote = document.getElementById("resultQuote");
+  const resultRoot = document.getElementById("resultRoot");
+
+  function spin() {
+    if (spinning) return;
+    spinning = true;
+    spinBtn.disabled = true;
+    result.classList.remove("show");
+    resetBtn.style.display = "none";
+
+    const winnerIndex = Math.floor(Math.random() * scenarios.length);
+
+    const sliceDeg = 360 / scenarios.length;
+    const targetDeg = 360 - (winnerIndex * sliceDeg + sliceDeg / 2);
+
+    const spins = 6;
+    const jitter = (Math.random() - 0.5) * (sliceDeg * 0.6);
+    const finalDeg = spins * 360 + targetDeg + jitter;
+
+    currentRotation += finalDeg;
+    canvas.style.transform = `rotate(${currentRotation}deg)`;
+
+    setTimeout(() => {
+      const s = scenarios[winnerIndex];
+      resultName.textContent = s.name;
+      resultTopic.textContent = s.topic;
+      resultQuote.textContent = "«" + s.quote + "»";
+      resultRoot.textContent = s.root;
+      result.classList.add("show");
+      resetBtn.style.display = "inline-block";
+      spinBtn.disabled = false;
+      spinning = false;
+    }, 4600);
+  }
+
+  spinBtn.addEventListener("click", spin);
+  resetBtn.addEventListener("click", spin);
+</script>
+</body>
+</html>
